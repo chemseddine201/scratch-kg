@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>لعبة التقاط الكرة</title>
+    <style>
+        body { margin: 0; overflow: hidden; background-color: #2c3e50; display: flex; justify-content: center; align-items: center; height: 100vh; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        #gameArea { position: relative; width: 600px; height: 400px; background-image: url('cute_bg.png'); background-size: cover; background-position: center; border: 6px solid #fff; border-radius: 15px; overflow: hidden; box-shadow: 0 15px 40px rgba(0,0,0,0.4); }
+        .sprite { position: absolute; }
+        /* استخدام mix-blend-mode لحذف الخلفية السوداء إن وجدت وجعل الصورة تندمج */
+        #ball { width: 60px; height: 60px; border-radius: 50%; mix-blend-mode: screen; filter: drop-shadow(0 0 5px rgba(255,255,255,0.8)); } 
+        #paddle { width: 130px; height: 35px; mix-blend-mode: screen; border-radius: 15px; bottom: 10px;}
+        #scoreBoard { position: absolute; top: 15px; right: 20px; font-size: 28px; color: #fff; text-shadow: 2px 2px 6px #000; font-weight: 900; }
+        #gameOver { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: #ffeb3b; font-size: 50px; font-weight: bold; text-shadow: 4px 4px 0 #d32f2f, -2px -2px 0 #d32f2f; display: none; text-align: center; }
+        #startBtn { padding: 12px 30px; font-size: 24px; font-weight: bold; background: #4caf50; color: white; border: none; border-radius: 10px; cursor: pointer; margin-top: 25px; box-shadow: 0 5px 0 #2e7d32; transition: all 0.1s; }
+        #startBtn:active { transform: translateY(5px); box-shadow: none; }
+    </style>
+</head>
+<body>
+    <div id="gameArea">
+        <div id="scoreBoard">النقاط: <span id="score">0</span></div>
+        <img id="ball" class="sprite" src="cute_ball.png" alt="كرة">
+        <img id="paddle" class="sprite" src="cute_paddle.png" alt="مضرب">
+        <div id="gameOver">
+            انتهت اللعبة!<br>
+            <button id="startBtn" onclick="startGame()">العب مرة أخرى 🔄</button>
+        </div>
+    </div>
+
+    <script>
+        const gameArea = document.getElementById('gameArea');
+        const ball = document.getElementById('ball');
+        const paddle = document.getElementById('paddle');
+        const scoreSpan = document.getElementById('score');
+        const gameOverScreen = document.getElementById('gameOver');
+
+        // متغيرات اللعبة
+        let ballX = 270, ballY = 30;
+        let ballSpeedX = 4, ballSpeedY = 4;
+        let paddleX = 235;
+        let score = 0;
+        let gameLoop;
+        let isGameOver = false;
+
+        // تحريك المضرب بالماوس
+        gameArea.addEventListener('mousemove', (e) => {
+            let rect = gameArea.getBoundingClientRect();
+            let mouseX = e.clientX - rect.left;
+            paddleX = mouseX - 65; // توسيط المضرب
+            // منع المضرب من الخروج عن الشاشة
+            if (paddleX < 0) paddleX = 0;
+            if (paddleX > gameArea.offsetWidth - 130) paddleX = gameArea.offsetWidth - 130;
+            if(!isGameOver) paddle.style.left = paddleX + 'px';
+        });
+
+        // حلقة اللعبة الأساسية (Game Loop)
+        function update() {
+            if(isGameOver) return;
+
+            // تحريك الكرة
+            ballX += ballSpeedX;
+            ballY += ballSpeedY;
+
+            // الارتداد من الحواف الجانبية
+            if (ballX <= 0 || ballX >= gameArea.offsetWidth - 60) {
+                ballSpeedX = -ballSpeedX;
+            }
+            // الارتداد من السقف
+            if (ballY <= 0) {
+                ballSpeedY = -ballSpeedY;
+            }
+
+            // الاصطدام بالمضرب
+            // نتحقق إذا كانت الكرة في مستوى المضرب (أسفل الشاشة)
+            if (ballY + 60 >= gameArea.offsetHeight - 45 && ballY + 60 <= gameArea.offsetHeight - 10) {
+                // نتحقق إذا كانت الكرة فوق المضرب من حيث المحور السيني X
+                if (ballX + 30 >= paddleX && ballX + 30 <= paddleX + 130) {
+                    ballSpeedY = -Math.abs(ballSpeedY); // ارتداد للأعلى
+                    score++;
+                    scoreSpan.innerText = score;
+                    // زيادة السرعة قليلاً لزيادة الحماس
+                    ballSpeedX += (ballSpeedX > 0 ? 0.3 : -0.3);
+                    ballSpeedY -= 0.3;
+                }
+            }
+
+            // الخسارة (سقوط الكرة)
+            if (ballY >= gameArea.offsetHeight - 25) {
+                isGameOver = true;
+                gameOverScreen.style.display = 'block';
+            }
+
+            // تحديث موقع الكرة في الشاشة
+            ball.style.left = ballX + 'px';
+            ball.style.top = ballY + 'px';
+
+            if(!isGameOver) {
+                gameLoop = requestAnimationFrame(update);
+            }
+        }
+
+        // بدء تشغيل اللعبة
+        function startGame() {
+            ballX = Math.random() * (gameArea.offsetWidth - 100) + 50;
+            ballY = 30;
+            ballSpeedX = (Math.random() > 0.5 ? 4 : -4);
+            ballSpeedY = 4;
+            score = 0;
+            scoreSpan.innerText = score;
+            isGameOver = false;
+            gameOverScreen.style.display = 'none';
+            update();
+        }
+
+        // تشغيل مبدئي
+        startGame();
+    </script>
+</body>
+</html>
